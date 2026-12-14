@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>六角奶龙 · 蹬车六千年 | 方块漫游版</title>
+<style>
+@font-face{font-family:BlockTrip;src:url(data:font/woff;base64,UIFONT) format("woff");font-display:swap}
+
+*{box-sizing:border-box}body{margin:0;background:#0c0d18;color:#faf8ff;font-family:BlockTrip,"Microsoft YaHei",sans-serif;min-height:100svh;display:grid;place-items:center}
+main{width:min(1180px,95vw,calc((100svh - 200px)*1.77778));min-width:min(95vw,580px);margin:20px auto}
+header,footer,.row{display:flex;align-items:center;gap:15px}
+header{margin-bottom:15px}h1{margin:0;font-size:clamp(16px,2vw,23px);letter-spacing:.05em}
+small{color:#8d94af;font:12px ui-monospace,monospace;letter-spacing:.085em;margin-left:auto}
+#logo{width:43px;display:block}
+#stage{background:#15182a;position:relative;cursor:pointer;aspect-ratio:16/9;overflow:hidden;isolation:isolate}
+#stage svg{display:block;width:100%;height:100%}
+#stage:fullscreen{display:flex;align-items:center;background:black}
+#art{width:100%;aspect-ratio:16/9}
+button,select,a{font:inherit;color:#eff1fc;background:#202338;border:0;padding:9px 12px;cursor:pointer;text-decoration:none;border-radius:0;box-shadow:inset 0 -3px 0 #02041448,inset 0 2px 0 #ffffff22;white-space:nowrap}
+button:hover,select:hover,a:hover{background:#373951}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #ffafcc;outline-offset:3px}
+#toggle{background:#ffaccd;color:#221729;font-weight:normal;min-width:79px}
+#toggle:hover{background:#ffd2e4}
+.row{font-size:16px;gap:10px}
+#counter{font:14px ui-monospace,Consolas,monospace;color:#bcc1d4;white-space:nowrap}
+#cover{position:absolute;left:5%;bottom:9%;color:#fff;text-shadow:0 2px 4px #191634;pointer-events:none}
+#cover b{font-size:clamp(22px,3.4vw,50px);display:block;line-height:1.5}
+#cover span{display:inline-block;font-size:14px;background:#fcabca;color:#28162e;text-shadow:none;padding:9px 18px;font-weight:normal;margin-top:8px}
+#stage:has(#cover:not([hidden])):after{position:absolute;content:"";inset:0;background:linear-gradient(0deg,#0a061ad9,transparent 60%);z-index:-1}
+#art{position:relative;z-index:-2}
+#timeline{position:relative;height:32px;display:flex;align-items:center}
+#markers{position:absolute;inset:0 7px;pointer-events:none}
+#markers i{position:absolute;top:12px;height:8px;width:2px;background:#0d0e19}
+input[type=range]{width:100%;margin:0;cursor:pointer;accent-color:#ffa7ca;appearance:none;height:6px;background:linear-gradient(to right,#ffacd1 var(--played,0%),#393c52 var(--played,0%))}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:13px;height:15px;background:#fcf2f4;position:relative;z-index:2}
+#mark{margin-left:auto}
+footer{margin-top:18px;font-size:12px;color:#9399b2;justify-content:space-between}
+footer button{font-size:12px;color:#66edd3;background:transparent;padding:2px}
+@media(max-width:720px){.row{flex-wrap:wrap;gap:6px;font-size:12px}button,select,a{padding:8px}small,footer span{display:none}#counter{font-size:12px}footer{margin-top:10px}#toggle{min-width:58px}main{margin:8px auto}}
+</style>
+<main>
+<header><svg id="logo" viewBox="0 0 17 12"><path fill="#e75995" d="M0 0h2v2h3v2H2V3H0zM0 5h4v2H0zM1 9h4v2H1zM17 0h-2v2h-3v2h3V3h2zM17 5h-4v2h4zM16 9h-4v2h4z"/><path fill="#ffc0db" d="M3 2h11v9H3z"/><path fill="#43253b" d="M5 5h2v2H5zM10 5h2v2h-2zM7 8h3v1H7z"/></svg><h1>六角奶龙 · 蹬车六千年</h1><small>方块漫游版　/　01:09</small></header>
+<div id="stage" tabindex="0" aria-label="点击画面播放或暂停">
+<div id="art"></div><div id="cover"><b>蹬车六千年</b><span>▶　开始骑行</span></div>
+</div>
+<div id="timeline"><input id="seek" aria-label="影片进度" type="range" value="0" min="0" max="69" step=".01"><div id="markers"></div></div>
+<div class="row"><button id="toggle">▶ 播放</button><span id="counter">00:00 / 01:09</span><select id="mark" aria-label="跳转场景"></select><select id="speed" aria-label="播放速度"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option></select><button id="sound">静音</button><button id="full">全屏</button></div>
+<footer><span>空格 播放　　← → 跳转　　, . 逐帧　　F 全屏</span><button id="save">保存当前帧 SVG　↓</button></footer>
+<audio preload="auto" src="data:audio/mpeg;base64,AUDIO"></audio>
+</main>
+<script>
+FILM
+const $=s=>document.getElementById(s),music=document.querySelector('audio')
+let showing=-1,preview=true,loop
+function clock(t){return '0'+F(t/60)+':'+String(F(t%60)).padStart(2,'0')}
+function display(t,force=false){
+ const tick=F(t*30+.001)
+ if(!force&&showing===tick)return
+ showing=tick
+ $('art').innerHTML=frame(min(68.96667,tick/30))
+ $('seek').value=t
+ $('seek').style.setProperty('--played',100*t/69+'%')
+ $('counter').textContent=clock(t)+' / 01:09'
+ $('mark').value=chapter(t)
+}
+function update(){
+ if(preview)return
+ display(music.currentTime)
+ if(!music.paused)loop=requestAnimationFrame(update)
+}
+function jump(t){
+ preview=false;$('cover').hidden=true
+ music.currentTime=max(0,min(t,69));display(music.currentTime,true)
+}
+function toggle(){
+ if(music.paused){if(preview||music.ended||music.currentTime>=68.99)jump(0);music.play().catch(()=>{$('toggle').textContent='▶ 播放'})}
+ else music.pause()
+}
+music.onplay=()=>{cancelAnimationFrame(loop);$('toggle').textContent='Ⅱ 暂停';update()}
+music.onpause=()=>{cancelAnimationFrame(loop);$('toggle').textContent='▶ 播放'}
+music.onended=()=>{$('toggle').textContent='↺ 重播';display(69)}
+$('toggle').onclick=$('stage').onclick=toggle
+$('seek').oninput=()=>jump(+$('seek').value)
+$('speed').onchange=()=>music.playbackRate=+$('speed').value
+$('mark').innerHTML=chapters.map((c,i)=>'<option value="'+i+'">'+clock(cuts[i])+'　'+c+'</option>').join('')
+$('markers').innerHTML=cuts.slice(1,-1).map(t=>'<i style="left:'+100*t/69+'%"></i>').join('')
+$('mark').onchange=()=>jump(+$('mark').value===0?0:cuts[+$('mark').value]+.33)
+$('sound').onclick=()=>{music.muted=!music.muted;$('sound').textContent=music.muted?'开声':'静音'}
+$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('stage').requestFullscreen()
+window.onkeydown=ev=>{
+ if(ev.ctrlKey||ev.metaKey||ev.altKey)return
+ if(ev.code==='Comma'||ev.code==='Period'){
+ music.pause()
+ jump((Math.max(0,showing)+(ev.code==='Comma'?-1:1))/30)
+}
+else if(ev.code==='Space')toggle()
+ else if(ev.code==='ArrowLeft'||ev.code==='ArrowRight')jump(music.currentTime+(ev.code==='ArrowLeft'?-2:2))
+ else if(ev.code==='KeyF')$('full').click()
+ else return
+ ev.preventDefault()
+}
+$('save').onclick=()=>{
+ let a=document.createElement('a')
+ a.download='六角奶龙-'+(preview?'封面':showing)+'.svg'
+ a.href=URL.createObjectURL(new Blob([$('art').innerHTML],{type:'image/svg+xml;charset=utf-8'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)
+}
+$('art').innerHTML=frame(57.28)
+</script>
+</html>
